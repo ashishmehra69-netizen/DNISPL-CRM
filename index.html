@@ -1169,14 +1169,15 @@ function exportVisibleOpportunitiesCSV() {
    return stage === opportunityFilterMode;
  });
  const rows = [[
-   'Opportunity ID', 'Name', 'Account ID', 'Value', 'Category', 'Stage', 'Workflow Stage',
+   'Opportunity ID', 'Name', 'Account Name', 'Value', 'Category', 'Stage', 'Workflow Stage',
    'Sales Owner', 'Presales Owner', 'Sales Ops Owner', 'Purchase Owner', 'Created', 'Updated'
  ]];
  visibleOpps.forEach(o => {
+   const account = state.data.accounts.find(a => a.id === o.accountId);
    rows.push([
      o.id || '',
      o.name || '',
-     o.accountId || '',
+     account?.name || '',
      o.value || 0,
      o.dealType || o.deal_type || '',
      o.stage || '',
@@ -1188,8 +1189,7 @@ function exportVisibleOpportunitiesCSV() {
      o.createdDate || '',
      o.modifiedDate || ''
    ]);
- });
- const stamp = new Date().toISOString().slice(0, 10);
+ }); const stamp = new Date().toISOString().slice(0, 10);
  downloadCSV(`opportunities_${opportunityFilterMode.replace(/\s+/g, '_').toLowerCase()}_${stamp}.csv`, rows);
 }
 
