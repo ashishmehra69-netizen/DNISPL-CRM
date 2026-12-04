@@ -2797,8 +2797,8 @@ function openActivityModal(activity = null) {
  <option value="Note" ${activity?.type === 'Note' ? 'selected' : ''}>📝 Note</option>
  </select>
  <input class="input" required name="subject" placeholder="Subject *" value="${activity?.subject || ''}">
- <select class="input" name="accountId">
- <option value="">Link Account (optional)</option>
+ <select class="input" required name="accountId">
+ <option value="">Select Account *</option>
  ${state.data.accounts.map(a => `<option value="${a.id}" ${activity?.accountId === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
  </select>
  <textarea name="notes" placeholder="What did you do? What was discussed?">${activity?.notes || ''}</textarea>
@@ -2841,6 +2841,10 @@ function openActivityModal(activity = null) {
 async function saveActivity(e, id) {
  e.preventDefault();
  const formData = Object.fromEntries(new FormData(e.target));
+ if (!formData.accountId) {
+   alert('Please select an account before saving this activity.');
+   return;
+ }
  const existing = id ? state.data.activities.find(a => a.id === id) : null;
  const payload = {
  id: id || null,
