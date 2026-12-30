@@ -308,6 +308,7 @@ let currentUser = '';
 let isSupervisor = false;
 let state = { activeTab: 'leads', data: { leads: [], accounts: [], contacts: [], opportunities: [], activities: [] } };
 let activityFilter = { mode: 'today', from: '', to: '' };
+let activityTypeFilter = '';
 let supervisorAMFilter = ''; // email of selected AM for supervisor view
 let opportunityFilterMode = 'all';
 let oppSortOrder = 'desc';
@@ -1916,7 +1917,7 @@ function renderActivities(filtered) {
  const today = new Date().toDateString();
  const USER_ACTIVITY_TYPES = new Set(['Call','Email','Meeting','Demo','Proposal','Follow-up','Note']);
  const ACTIVITY_EXCLUDED_OWNERS = new Set([
-   'niharika.s@dnispl.com','shashank.r@dnispl.com',
+   'soumya.m@dnispl.com','niharika.s@dnispl.com','shashank.r@dnispl.com',
    'rakesh.uniyal@dnispl.com','pokhraj.yadav@dnispl.com','rakesh.u@dnispl.com'
  ]);
  const activities = allActivities.filter(a => {
@@ -1924,6 +1925,7 @@ function renderActivities(filtered) {
  if (!USER_ACTIVITY_TYPES.has(a.type)) return false;
  // Exclude purchase/finance/ops owners
  if (a.owner && ACTIVITY_EXCLUDED_OWNERS.has(a.owner.toLowerCase())) return false;
+ if (activityTypeFilter && a.type !== activityTypeFilter) return false;
  const stamp = a.date || a.modifiedDate || a.createdDate;
  if (!stamp) return false;
  const d = new Date(stamp);
@@ -1949,8 +1951,16 @@ function renderActivities(filtered) {
  <label style="font-size:0.85em">To <input class="input" style="display:inline-block; width:auto" type="date" id="activityToDate" value="${activityFilter.to || ''}"></label>
  <button class="btn btn-success" type="button" onclick="applyActivityDateRange()">Apply</button>
  <button class="btn btn-danger" type="button" onclick="clearActivityDateRange()">Clear</button>
- <button class="btn btn-danger" type="button" onclick="clearActivityDateRange()">Clear</button>
- <button class="btn btn-success" type="button" onclick="exportActivitiesCSV()">⬇ Export CSV</button>
+ <select style="padding:8px 12px;border-radius:8px;border:none;font-size:0.9em" onchange="activityTypeFilter=this.value;render()">
+   <option value="">All Types</option>
+   <option value="Call" ${activityTypeFilter==='Call'?'selected':''}>📞 Call</option>
+   <option value="Email" ${activityTypeFilter==='Email'?'selected':''}>📧 Email</option>
+   <option value="Meeting" ${activityTypeFilter==='Meeting'?'selected':''}>🤝 Meeting</option>
+   <option value="Demo" ${activityTypeFilter==='Demo'?'selected':''}>💻 Demo</option>
+   <option value="Proposal" ${activityTypeFilter==='Proposal'?'selected':''}>📄 Proposal</option>
+   <option value="Follow-up" ${activityTypeFilter==='Follow-up'?'selected':''}>🔄 Follow-up</option>
+   <option value="Note" ${activityTypeFilter==='Note'?'selected':''}>📝 Note</option>
+ </select>
  </div>
  </div>
  <div class="grid">
