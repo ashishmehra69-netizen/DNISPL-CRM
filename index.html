@@ -1181,7 +1181,82 @@ function exportVisibleOpportunitiesCSV() {
  }); const stamp = new Date().toISOString().slice(0, 10);
  downloadCSV(`opportunities_${opportunityFilterMode.replace(/\s+/g, '_').toLowerCase()}_${stamp}.csv`, rows);
 }
+function exportVisibleOpportunitiesCSV() {
+ const filtered = getFilteredData();
+ const PRICING_STAGES = ['Awaiting Purchase Costing', 'Awaiting Sales Ops Pricing'];
+ const visibleOpps = (filtered.opportunities || []).filter(o => {
+   const stage = o.stage || '';
+   const wfStage = o.workflowStage || '';
+   if (opportunityFilterMode === 'all') return true;
+   if (opportunityFilterMode === 'Awaiting Pricing') return PRICING_STAGES.includes(wfStage);
+   if (opportunityFilterMode === 'Assigned to Presales') return wfStage === 'Assigned to Presales';
+   return stage === opportunityFilterMode;
+ });
+ const rows = [[
+   'Opportunity ID', 'Name', 'Account Name', 'Value', 'Category', 'Stage', 'Workflow Stage',
+   'Sales Owner', 'Presales Owner', 'Sales Ops Owner', 'Purchase Owner', 'Created', 'Updated'
+ ]];
+ visibleOpps.forEach(o => {
+   const account = state.data.accounts.find(a => a.id === o.accountId);
+   rows.push([
+     o.id || '',
+     o.name || '',
+     account?.name || '',
+     o.value || 0,
+     o.dealType || o.deal_type || '',
+     o.stage || '',
+     o.workflowStage || 'Sales Review',
+     o.salesOwner || o.owner || '',
+     o.assignedPresales || '',
+     o.assignedSalesOps || '',
+     o.assignedPurchase || '',
+     o.createdDate || '',
+     o.modifiedDate || ''
+   ]);
+ }); const stamp = new Date().toISOString().slice(0, 10);
+ downloadCSV(`opportunities_${opportunityFilterMode.replace(/\s+/g, '_').toLowerCase()}_${stamp}.csv`, rows);
+}
 
+function exportVisibleActivitiesCSV() {
+ const filtered = getFilteredData();
+ const today = new Date().toDateString();
+ const USER_ACTIVITY_TYPES = new Set(['Call','Email','Meeting','Demo','Proposal','Follow-up','Note']);
+ const ACTIVITY_EXCLUDED_OWNERS = new Set([
+   'soumya.m@dnispl.com','niharika.s@dnispl.com','shashank.r@dnispl.com',
+   'rakesh.uniyal@dnispl.com','pokhraj.yadav@dnispl.com','rakesh.u@dnispl.com'
+ ]);
+ const visible = filtered.activities.filter(a => {
+   if (!USER_ACTIVITY_TYPES.has(a.type)) return false;
+   if (a.owner && ACTIVITY_EXCLUDED_OWNERS.has(a.owner.toLowerCase())) return false;
+   if (activityTypeFilter && a.type !== activityTypeFilter) return false;
+   const stamp = a.date || a.modifiedDate || a.createdDate;
+   if (!stamp) return false;
+   const d = new Date(stamp);
+   if (isNaN(d.getTime())) return false;
+   if (activityFilter.mode === 'all') return true;
+   if (activityFilter.mode === 'today') return d.toDateString() === today;
+   if (activityFilter.mode === 'range') {
+     const fromOK = !activityFilter.from || d >= new Date(activityFilter.from + 'T00:00:00');
+     const toOK = !activityFilter.to || d <= new Date(activityFilter.to + 'T23:59:59');
+     return fromOK && toOK;
+   }
+   return true;
+ });
+ const rows = [['Type', 'Subject', 'Notes', 'Owner', 'Account', 'Date', 'Updated']];
+ visible.forEach(a => {
+   rows.push([
+     a.type || '',
+     a.subject || '',
+     a.notes || '',
+     a.owner || '',
+     a.accountName || '',
+     a.date || '',
+     a.modifiedDate || ''
+   ]);
+ });
+ const stamp = new Date().toISOString().slice(0, 10);
+ downloadCSV(`activities_${stamp}.csv`, rows);
+}
 function calculateWinProb(opp) {
  // Base probability from stage
  const stageProb = {
@@ -1961,6 +2036,7 @@ function renderActivities(filtered) {
    <option value="Follow-up" ${activityTypeFilter==='Follow-up'?'selected':''}>🔄 Follow-up</option>
    <option value="Note" ${activityTypeFilter==='Note'?'selected':''}>📝 Note</option>
  </select>
+ <button class="btn btn-success" type="button" onclick="exportVisibleActivitiesCSV()">⬇ Export CSV</button>
  </div>
  </div>
  <div class="grid">
